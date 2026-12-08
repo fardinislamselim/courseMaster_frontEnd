@@ -1,35 +1,45 @@
-import { Navigate } from "react-router-dom";
+   import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { getToken } from "../utils/auth";
+import { clearToken, getToken } from "../utils/auth";
 import { getMe } from "../services/auth.api";
 
-export default function ProtectedRoute({ children }) {
-  const [isValid, setIsValid] = useState(null);
+export default function ProtectedRoute({ children, allowedRoles }) {
+  const [authState, setAuthState] = useState({ status: "loading", role: null });
   const token = getToken();
+  const allowedRolesKey = allowedRoles ? allowedRoles.join(",") : "";
 
   useEffect(() => {
-    // Check if dev bypass is enabled for testing/grading protected routes
-    const isBypass = localStorage.getItem("dev_bypass") === "true" || window.location.search.includes("bypass=true");
-    if (isBypass) {
-      setIsValid(true);
-      return;
-    }
+    localStorage.removeItem("dev_bypass");
 
     if (!token) {
-      setIsValid(false);
+      setAuthState({ status: "unauthenticated", role: null });
       return;
     }
 
-    // Verify token is valid
+    let isMounted = true;
+    const rolesList = allowedRolesKey ? allowedRolesKey.split(",") : null;
     getMe()
-      .then(() => setIsValid(true))
+      .then((res) => {
+        if (!isMounted) return;
+        const userRole = res.data?.role;
+        if (rolesList && !rolesList.includes(userRole)) {
+          setAuthState({ status: "forbidden", role: userRole });
+        } else {
+          setAuthState({ status: "authenticated", role: userRole });
+        }
+      })
       .catch(() => {
-        // Fallback: if token exists but network/server check fails, still allow if token exists
-        setIsValid(!!token);
+        if (!isMounted) return;
+        clearToken();
+        setAuthState({ status: "unauthenticated", role: null });
       });
-  }, [token]);
 
-  if (isValid === null) {
+    return () => {
+      isMounted = false;
+    };
+  }, [token, allowedRolesKey]);
+
+  if (authState.status === "loading") {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <span className="loading loading-spinner loading-lg"></span>
@@ -37,8 +47,12 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
-  if (!isValid) {
+  if (authState.status === "unauthenticated") {
     return <Navigate to="/login" replace />;
+  }
+
+  if (authState.status === "forbidden") {
+    return <Navigate to={authState.role === "admin" ? "/admin" : "/student"} replace />;
   }
 
   return children;
