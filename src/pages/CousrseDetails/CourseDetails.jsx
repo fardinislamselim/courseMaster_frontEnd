@@ -5,7 +5,7 @@ import {
     fetchCourseById,
     clearCurrentCourse,
 } from "../../store/slices/coursesSlice";
-import { enrollCourseAsync, clearSuccess } from "../../store/slices/enrollmentSlice";
+import { enrollCourseAsync, clearError as clearEnrollError, clearSuccess } from "../../store/slices/enrollmentSlice";
 import { getMeAsync } from "../../store/slices/authSlice";
 
 export default function CourseDetails() {
@@ -20,7 +20,11 @@ export default function CourseDetails() {
 
     useEffect(() => {
         dispatch(fetchCourseById(id));
-        return () => dispatch(clearCurrentCourse());
+        dispatch(clearEnrollError());
+        return () => {
+            dispatch(clearCurrentCourse());
+            dispatch(clearEnrollError());
+        };
     }, [id, dispatch]);
 
     // Load user if token exists but user is not loaded
@@ -37,21 +41,25 @@ export default function CourseDetails() {
     const alreadyEnrolled = !!myEnrollments?.find((e) => e.course?._id === id);
 
     const handleEnroll = async () => {
+        let activeUser = user;
         // if user object not present but token exists, attempt to fetch profile
-        if (!user && token) {
+        if (!activeUser && token) {
             try {
-                await dispatch(getMeAsync()).unwrap();
-            } catch (err) {
-                // ignore, will redirect to login below
+                activeUser = await dispatch(getMeAsync()).unwrap();
+            } catch {
+                navigate("/login");
+                return;
             }
         }
 
-        if (!user && !isAuthenticated) {
+        if (!activeUser) {
             navigate("/login");
             return;
         }
 
-        if (cannotEnroll) return;
+        const isActiveCreator = currentCourse && activeUser._id === currentCourse.instructorId;
+        const isActiveAdmin = activeUser.role === "admin";
+        if (isActiveCreator || isActiveAdmin) return;
 
         // Note: Since batches don't have _id in the model, we pass null
         // The backend can be updated later to handle batch references properly
@@ -113,7 +121,7 @@ export default function CourseDetails() {
                             WebkitBackgroundClip: 'text',
                             WebkitTextFillColor: 'transparent',
                             backgroundClip: 'text'
-                        }}>৳ {course.price * 100}</p>
+                        }}>৳ {(course.price ?? 0).toLocaleString()}</p>
 
                         <div>
                             {isAdmin ? (
@@ -285,7 +293,7 @@ export default function CourseDetails() {
                                 );
                             })}
                         </div>
-                        {selectedBatchId && (
+                        {selectedBatchId !== null && (
                             <div className="mt-3 text-sm text-primary">
                                 ✓ Batch selected for enrollment
                             </div>

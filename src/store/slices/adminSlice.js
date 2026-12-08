@@ -68,6 +68,8 @@ const adminSlice = createSlice({
         assignments: [],
         loading: false,
         creating: false,
+        updating: false,
+        deleting: false,
         error: null,
         success: null,
     },
@@ -93,16 +95,28 @@ const adminSlice = createSlice({
                 state.creating = false;
                 state.error = action.payload;
             })
+            .addCase(updateCourseAsync.pending, (state) => {
+                state.updating = true;
+                state.error = null;
+            })
             .addCase(updateCourseAsync.fulfilled, (state) => {
+                state.updating = false;
                 state.success = "Course updated successfully!";
             })
             .addCase(updateCourseAsync.rejected, (state, action) => {
+                state.updating = false;
                 state.error = action.payload;
             })
+            .addCase(deleteCourseAsync.pending, (state) => {
+                state.deleting = true;
+                state.error = null;
+            })
             .addCase(deleteCourseAsync.fulfilled, (state) => {
+                state.deleting = false;
                 state.success = "Course deleted successfully!";
             })
             .addCase(deleteCourseAsync.rejected, (state, action) => {
+                state.deleting = false;
                 state.error = action.payload;
             })
             .addCase(fetchEnrollments.pending, (state) => {

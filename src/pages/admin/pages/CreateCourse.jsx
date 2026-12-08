@@ -1,12 +1,23 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { createCourseAsync } from "../../../store/slices/adminSlice";
+import { clearError, clearSuccess, createCourseAsync } from "../../../store/slices/adminSlice";
 import { useNavigate } from "react-router-dom";
 
 export default function CreateCourse() {
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const { creating, success, error } = useSelector((state) => state.admin);
+    const [validationError, setValidationError] = useState(null);
+    const redirectTimerRef = useRef(null);
+
+    useEffect(() => {
+        dispatch(clearSuccess());
+        dispatch(clearError());
+        return () => {
+            if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+            dispatch(clearSuccess());
+        };
+    }, [dispatch]);
 
     const [form, setForm] = useState({
         title: "",
@@ -51,9 +62,31 @@ export default function CreateCourse() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setValidationError(null);
+
+        if (!form.title.trim() || form.title.trim().length < 2) {
+            setValidationError("Course title must be at least 2 characters.");
+            return;
+        }
+        if (!form.description.trim()) {
+            setValidationError("Course description is required.");
+            return;
+        }
+        if (!form.instructorName.trim()) {
+            setValidationError("Instructor name is required.");
+            return;
+        }
+        if (!Number.isFinite(form.price) || form.price < 0) {
+            setValidationError("Course price must be a non-negative number.");
+            return;
+        }
 
         const payload = {
             ...form,
+            title: form.title.trim(),
+            description: form.description.trim(),
+            instructorName: form.instructorName.trim(),
+            category: form.category.trim(),
             tags: form.tags
                 .split(",")
                 .map((t) => t.trim())
@@ -65,11 +98,10 @@ export default function CreateCourse() {
             syllabus: form.syllabus,
         };
 
-        dispatch(createCourseAsync(payload)).then((result) => {
-            if (!result.payload?.message && !error) {
-                setTimeout(() => navigate("/admin/courses"), 1500);
-            }
-        });
+        const result = await dispatch(createCourseAsync(payload));
+        if (createCourseAsync.fulfilled.match(result)) {
+            redirectTimerRef.current = setTimeout(() => navigate("/admin/courses"), 1500);
+        }
     };
 
     if (success) {
@@ -84,9 +116,9 @@ export default function CreateCourse() {
         <div className="max-w-4xl w-full">
             <h1 className="page-heading mb-4 sm:mb-6">Create New Course</h1>
 
-            {error && (
+            {(validationError || error) && (
                 <div className="alert alert-error mb-4">
-                    <span>{error}</span>
+                    <span>{validationError || error}</span>
                 </div>
             )}
 

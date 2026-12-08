@@ -343,8 +343,8 @@ export default function Assignments() {
                                                     🔗 Link
                                                 </a>
                                             ) : (
-                                                <span className="text-xs truncate block" title={assign.answer}>
-                                                    📄 {assign.answer.substring(0, 30)}...
+                                                <span className="text-xs truncate block" title={assign.answer || ""}>
+                                                    📄 {(assign.answer || "No answer").substring(0, 30)}...
                                                 </span>
                                             )}
                                         </td>
@@ -374,7 +374,7 @@ export default function Assignments() {
                                                     <button
                                                         className="btn btn-sm btn-primary"
                                                         onClick={() => startReview(assign._id)}
-                                                        disabled={reviewingId === assign._id}
+                                                        disabled={actionLoading || reviewingId === assign._id}
                                                     >
                                                         {reviewingId === assign._id ? (
                                                             <span className="loading loading-spinner loading-xs"></span>
@@ -386,7 +386,7 @@ export default function Assignments() {
                                                     <button
                                                         className="btn btn-sm btn-outline"
                                                         onClick={() => startReview(assign._id)}
-                                                        disabled={reviewingId === assign._id}
+                                                        disabled={actionLoading || reviewingId === assign._id}
                                                     >
                                                         {reviewingId === assign._id ? (
                                                             <span className="loading loading-spinner loading-xs"></span>

@@ -10,7 +10,8 @@ export default function EditCourse() {
     const navigate = useNavigate();
 
     const { currentCourse, detailLoading } = useSelector((state) => state.courses);
-    const { creating, error } = useSelector((state) => state.admin);
+    const { updating: creating, error } = useSelector((state) => state.admin);
+    const [validationError, setValidationError] = useState(null);
 
     const [form, setForm] = useState({
         title: "",
@@ -24,13 +25,11 @@ export default function EditCourse() {
     });
 
     useEffect(() => {
-        if (!currentCourse || currentCourse._id !== id) {
-            dispatch(fetchCourseById(id));
-        }
-    }, [dispatch, id, currentCourse]);
+        dispatch(fetchCourseById(id));
+    }, [dispatch, id]);
 
     useEffect(() => {
-        if (currentCourse) {
+        if (currentCourse && currentCourse._id === id) {
             setForm({
                 title: currentCourse.title || "",
                 description: currentCourse.description || "",
@@ -38,11 +37,11 @@ export default function EditCourse() {
                 price: currentCourse.price || 0,
                 category: currentCourse.category || "",
                 tags: (currentCourse.tags || []).join(", "),
-                batches: currentCourse.batches || [],
-                syllabus: currentCourse.syllabus || [],
+                batches: structuredClone(currentCourse.batches || []),
+                syllabus: structuredClone(currentCourse.syllabus || []),
             });
         }
-    }, [currentCourse]);
+    }, [currentCourse, id]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -73,13 +72,31 @@ export default function EditCourse() {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        setValidationError(null);
+
+        if (!form.title.trim() || form.title.trim().length < 2) {
+            setValidationError("Course title must be at least 2 characters.");
+            return;
+        }
+        if (!form.description.trim()) {
+            setValidationError("Course description is required.");
+            return;
+        }
+        if (!form.instructorName.trim()) {
+            setValidationError("Instructor name is required.");
+            return;
+        }
+        if (!Number.isFinite(form.price) || form.price < 0) {
+            setValidationError("Course price must be a non-negative number.");
+            return;
+        }
 
         const payload = {
-            title: form.title,
-            description: form.description,
-            instructorName: form.instructorName,
+            title: form.title.trim(),
+            description: form.description.trim(),
+            instructorName: form.instructorName.trim(),
             price: form.price,
-            category: form.category,
+            category: form.category.trim(),
             tags: form.tags
                 .split(",")
                 .map((t) => t.trim())
@@ -110,9 +127,9 @@ export default function EditCourse() {
         <div className="max-w-4xl w-full">
             <h1 className="page-heading mb-4 sm:mb-6">Edit Course</h1>
 
-            {error && (
+            {(validationError || error) && (
                 <div className="alert alert-error mb-4">
-                    <span>{error}</span>
+                    <span>{validationError || error}</span>
                 </div>
             )}
 

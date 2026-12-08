@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import ErrorBoundary from "./components/shared/ErrorBoundary";
 
 // Public pages - keep these loaded immediately
 import Home from "./pages/Home/Home";
@@ -34,7 +35,8 @@ const LoadingSpinner = () => (
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
       <Routes>
         {/* Main public layout */}
         <Route element={<MainLayout />}>
@@ -96,6 +98,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

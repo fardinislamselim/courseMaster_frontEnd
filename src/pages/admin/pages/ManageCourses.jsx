@@ -39,15 +39,19 @@ const getSyllabusStats = (course) => {
 export default function ManageCourses() {
     const dispatch = useDispatch();
     const { courses, totalPages, page, loading } = useSelector((state) => state.courses);
-    const { success, error } = useSelector((state) => state.admin);
+    const { success, error, deleting } = useSelector((state) => state.admin);
 
     useEffect(() => {
         dispatch(fetchCourses({ page, limit: 10 }));
     }, [dispatch, page]);
 
-    const handleDelete = (id) => {
+    const handleDelete = async (id) => {
+        if (deleting) return;
         if (window.confirm("Are you sure you want to delete this course?")) {
-            dispatch(deleteCourseAsync(id));
+            const res = await dispatch(deleteCourseAsync(id));
+            if (deleteCourseAsync.fulfilled.match(res)) {
+                dispatch(fetchCourses({ page, limit: 10 }));
+            }
         }
     };
 
@@ -55,11 +59,10 @@ export default function ManageCourses() {
         if (success) {
             const timer = setTimeout(() => {
                 dispatch(clearSuccess());
-                dispatch(fetchCourses({ page, limit: 10 }));
             }, 2000);
             return () => clearTimeout(timer);
         }
-    }, [success, dispatch, page]);
+    }, [success, dispatch]);
 
     return (
         <div className="space-y-4 sm:space-y-5">
@@ -132,7 +135,7 @@ export default function ManageCourses() {
                                             </td>
                                             <td className="space-x-2">
                                                 <Link to={`/admin/courses/edit/${course._id}`} className="btn btn-sm btn-warning">Edit</Link>
-                                                <button onClick={() => handleDelete(course._id)} className="btn btn-sm btn-error">Delete</button>
+                                                <button onClick={() => handleDelete(course._id)} disabled={deleting} className="btn btn-sm btn-error">Delete</button>
                                             </td>
                                         </tr>
                                     );
@@ -179,7 +182,7 @@ export default function ManageCourses() {
                                                 <div className="text-base sm:text-lg font-bold">৳{course.price}</div>
                                                 <div className="flex sm:flex-col gap-2">
                                                     <Link to={`/admin/courses/edit/${course._id}`} className="btn btn-xs btn-warning">Edit</Link>
-                                                    <button onClick={() => handleDelete(course._id)} className="btn btn-xs btn-error">Delete</button>
+                                                    <button onClick={() => handleDelete(course._id)} disabled={deleting} className="btn btn-xs btn-error">Delete</button>
                                                 </div>
                                             </div>
                                         </div>

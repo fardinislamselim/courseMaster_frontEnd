@@ -68,28 +68,28 @@ export default function Analytics() {
                 <div className="card bg-primary text-primary-content shadow">
                     <div className="card-body p-4 sm:p-6">
                         <h3 className="text-xs sm:text-sm font-semibold opacity-80">Total Enrollments</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">{data.stats.totalEnrollments}</p>
+                        <p className="text-2xl sm:text-3xl font-bold">{data.stats?.totalEnrollments ?? 0}</p>
                     </div>
                 </div>
 
                 <div className="card bg-secondary text-secondary-content shadow">
                     <div className="card-body p-4 sm:p-6">
                         <h3 className="text-xs sm:text-sm font-semibold opacity-80">Total Courses</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">{data.stats.totalCourses}</p>
+                        <p className="text-2xl sm:text-3xl font-bold">{data.stats?.totalCourses ?? 0}</p>
                     </div>
                 </div>
 
                 <div className="card bg-accent text-accent-content shadow">
                     <div className="card-body p-4 sm:p-6">
                         <h3 className="text-xs sm:text-sm font-semibold opacity-80">Total Students</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">{data.stats.totalStudents}</p>
+                        <p className="text-2xl sm:text-3xl font-bold">{data.stats?.totalStudents ?? 0}</p>
                     </div>
                 </div>
 
                 <div className="card bg-info text-info-content shadow">
                     <div className="card-body p-4 sm:p-6">
                         <h3 className="text-xs sm:text-sm font-semibold opacity-80">Last 30 Days</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">{data.stats.enrollmentsLast30Days}</p>
+                        <p className="text-2xl sm:text-3xl font-bold">{data.stats?.enrollmentsLast30Days ?? 0}</p>
                     </div>
                 </div>
             </div>

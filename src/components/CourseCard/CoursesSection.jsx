@@ -45,15 +45,35 @@ export default function CoursesSection() {
         }
     };
 
+    const [submittedSearch, setSubmittedSearch] = useState("");
+
     useEffect(() => {
-        fetchCourses();
-        // eslint-disable-next-line
-    }, [page, sort, category, tags]);
+        let isCancelled = false;
+        const load = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                const res = await getCourses({ page, limit, search: submittedSearch, sort, category, tags });
+                if (isCancelled) return;
+                setCourses(res.data.courses || []);
+                setTotalPages(res.data.totalPages || 1);
+            } catch (err) {
+                if (isCancelled) return;
+                setError("Failed to load courses");
+            } finally {
+                if (!isCancelled) setLoading(false);
+            }
+        };
+        load();
+        return () => {
+            isCancelled = true;
+        };
+    }, [page, limit, submittedSearch, sort, category, tags]);
 
     const onSearchSubmit = (e) => {
         e.preventDefault();
         setPage(1);
-        fetchCourses();
+        setSubmittedSearch(search);
     };
 
     // reset page when filters change

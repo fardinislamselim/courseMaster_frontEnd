@@ -1,4 +1,4 @@
-   import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { clearToken, getToken } from "../utils/auth";
 import { getMe } from "../services/auth.api";

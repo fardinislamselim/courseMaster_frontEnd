@@ -126,6 +126,11 @@ export default function VideoClasses() {
             );
             
             if (meetLink && meetLink.trim()) {
+                const trimmedLink = meetLink.trim();
+                if (!/^https?:\/\/.+/i.test(trimmedLink)) {
+                    alert("Please enter a valid http:// or https:// meeting URL.");
+                    return;
+                }
                 // Update the course with the Meet link
                 try {
                     // Find the course
@@ -136,12 +141,12 @@ export default function VideoClasses() {
                     }
 
                     // Find and update the lesson with the Meet link
-                    const updatedSyllabus = course.syllabus.map(module => {
-                        const updatedLessons = module.lessons.map(lesson => {
+                    const updatedSyllabus = (course.syllabus || []).map(module => {
+                        const updatedLessons = (module.lessons || []).map(lesson => {
                             if (lesson._id === selectedClass.id) {
                                 return {
                                     ...lesson,
-                                    liveClassLink: meetLink.trim(),
+                                    liveClassLink: trimmedLink,
                                     liveClassDate: new Date().toISOString()
                                 };
                             }

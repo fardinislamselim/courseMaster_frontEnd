@@ -199,25 +199,29 @@ export default function StudentDashboard() {
                                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                                         <div className="flex-1 min-w-0">
                                             <h2 className="card-title text-lg sm:text-xl break-words">
-                                                {enrollment.course?.title}
+                                                {enrollment.course?.title || "Unavailable Course"}
                                             </h2>
                                             <p className="text-xs sm:text-sm text-base-content/70 mt-1">
-                                                Instructor: {enrollment.course?.instructorName}
+                                                Instructor: {enrollment.course?.instructorName || "N/A"}
                                             </p>
                                         </div>
                                         <div className="flex gap-2 w-full sm:w-auto">
-                                            <button
-                                                onClick={() => handleExpandCourse(courseId)}
-                                                className="btn btn-sm btn-outline flex-1 sm:flex-none"
-                                            >
-                                                {isExpanded ? "Hide" : "Details"}
-                                            </button>
-                                            <Link
-                                                to={`/courses/${courseId}/player`}
-                                                className="btn btn-sm btn-primary flex-1 sm:flex-none"
-                                            >
-                                                Continue
-                                            </Link>
+                                            {courseId && (
+                                                <>
+                                                    <button
+                                                        onClick={() => handleExpandCourse(courseId)}
+                                                        className="btn btn-sm btn-outline flex-1 sm:flex-none"
+                                                    >
+                                                        {isExpanded ? "Hide" : "Details"}
+                                                    </button>
+                                                    <Link
+                                                        to={`/courses/${courseId}/player`}
+                                                        className="btn btn-sm btn-primary flex-1 sm:flex-none"
+                                                    >
+                                                        Continue
+                                                    </Link>
+                                                </>
+                                            )}
                                         </div>
                                     </div>
 
@@ -258,7 +262,17 @@ export default function StudentDashboard() {
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-2xl sm:text-3xl font-bold text-primary">
-                                                    {Math.round((enrollment.progress?.completedLessons?.length / (stats?.courseData?.syllabus?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0))) * 100)}%
+                                                    {(() => {
+                                                        const totalLessons = stats?.courseData?.syllabus?.reduce(
+                                                            (acc, m) => acc + (m.lessons?.length || 0),
+                                                            0
+                                                        ) || 0;
+                                                        const completed = enrollment.progress?.completedLessons?.length || 0;
+                                                        const pct = totalLessons > 0
+                                                            ? Math.round((completed / totalLessons) * 100)
+                                                            : (enrollment.progress?.percent ?? 0);
+                                                        return `${pct}%`;
+                                                    })()}
                                                 </p>
                                             </div>
                                         </div>

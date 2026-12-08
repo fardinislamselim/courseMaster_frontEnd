@@ -51,32 +51,47 @@ export default function CoursePlayer() {
     const [selectedModule, setSelectedModule] = useState(0);
     const [selectedLesson, setSelectedLesson] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [completing, setCompleting] = useState(false);
+    const [completeError, setCompleteError] = useState(null);
 
-    const { currentCourse } = useSelector((state) => state.courses);
+    const { currentCourse, error: courseError } = useSelector((state) => state.courses);
 
     useEffect(() => {
-        dispatch(fetchCourseById(id)).then(() => setLoading(false));
+        let isMounted = true;
+        setLoading(true);
+        setCompleteError(null);
+
+        dispatch(fetchCourseById(id)).finally(() => {
+            if (isMounted) setLoading(false);
+        });
 
         const fetchEnrollment = async () => {
             try {
                 const res = await getMyEnrollments();
-                const userEnroll = res.data.find((e) => e.course?._id === id);
-                setEnrollment(userEnroll);
+                if (!isMounted) return;
+                const userEnroll = (res.data || []).find((e) => e.course?._id === id);
+                setEnrollment(userEnroll || null);
             } catch (err) {
                 console.error("Failed to load enrollment:", err);
             }
         };
         fetchEnrollment();
+
+        return () => {
+            isMounted = false;
+        };
     }, [id, dispatch]);
 
     const handleMarkComplete = async () => {
-        if (!enrollment) return;
+        if (!enrollment || completing) return;
 
         const currentLesson =
-            currentCourse?.syllabus[selectedModule]?.lessons[selectedLesson];
+            currentCourse?.syllabus?.[selectedModule]?.lessons?.[selectedLesson];
         if (!currentLesson) return;
 
         try {
+            setCompleting(true);
+            setCompleteError(null);
             const result = await dispatch(
                 completeLessonAsync({
                     enrollmentId: enrollment._id,
@@ -88,14 +103,16 @@ export default function CoursePlayer() {
             else {
                 // fallback: re-fetch
                 const res = await getMyEnrollments();
-                const userEnroll = res.data.find((e) => e.course?._id === id);
-                setEnrollment(userEnroll);
+                const userEnroll = (res.data || []).find((e) => e.course?._id === id);
+                setEnrollment(userEnroll || null);
             }
 
             // refresh global enrollments for dashboard
             dispatch(fetchMyEnrollments());
         } catch (err) {
-            console.error("Failed to mark lesson complete:", err);
+            setCompleteError(typeof err === "string" ? err : err?.message || "Failed to mark lesson complete");
+        } finally {
+            setCompleting(false);
         }
     };
 
@@ -107,8 +124,8 @@ export default function CoursePlayer() {
         );
     }
 
-    if (!currentCourse) {
-        return <div className="alert alert-error">Course not found</div>;
+    if (courseError || !currentCourse) {
+        return <div className="alert alert-error">{courseError || "Course not found"}</div>;
     }
 
     const module = currentCourse.syllabus?.[selectedModule];
@@ -150,12 +167,27 @@ export default function CoursePlayer() {
                                     ></iframe>
                                 </div>
 
+                                {completeError && (
+                                    <div className="alert alert-error text-sm mt-3">
+                                        <span>{completeError}</span>
+                                    </div>
+                                )}
+
                                 <button
                                     onClick={handleMarkComplete}
-                                    disabled={!!enrollment?.progress?.completedLessons?.includes(lesson)}
-                                    className={`btn btn-sm sm:btn-md ${enrollment?.progress?.completedLessons?.includes(lesson) ? "btn-disabled" : "btn-success"} mt-3 sm:mt-4 w-full sm:w-auto`}
+                                    disabled={completing || !!enrollment?.progress?.completedLessons?.includes(lesson._id)}
+                                    className={`btn btn-sm sm:btn-md ${enrollment?.progress?.completedLessons?.includes(lesson._id) ? "btn-disabled" : "btn-success"} mt-3 sm:mt-4 w-full sm:w-auto`}
                                 >
-                                    {enrollment?.progress?.completedLessons?.includes(lesson) ? "Completed ✓" : "✓ Mark as Complete"}
+                                    {completing ? (
+                                        <>
+                                            <span className="loading loading-spinner loading-xs"></span>
+                                            Saving...
+                                        </>
+                                    ) : enrollment?.progress?.completedLessons?.includes(lesson._id) ? (
+                                        "Completed ✓"
+                                    ) : (
+                                        "✓ Mark as Complete"
+                                    )}
                                 </button>
                             </div>
                         </div>
@@ -189,6 +221,7 @@ export default function CoursePlayer() {
 
                     {lesson?.assignmentPrompt && (
                         <AssignmentSubmission
+                            key={lesson._id}
                             courseId={id}
                             lessonId={lesson._id}
                             prompt={lesson.assignmentPrompt}
@@ -199,6 +232,7 @@ export default function CoursePlayer() {
 
                     {lesson?.quiz && lesson.quiz.length > 0 && (
                         <QuizInterface
+                            key={lesson._id}
                             quiz={lesson.quiz}
                             courseId={id}
                             lessonId={lesson._id}
@@ -568,24 +602,20 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
     };
 
     const handleSubmit = async () => {
+        // Validate all questions are answered before confirming or resetting previous submission
+        if (Object.keys(answers).length !== quiz.length) {
+            setError("Please answer all questions before submitting.");
+            return;
+        }
+
         // Allow resubmission - students can retake quizzes
-        // Just show a warning if they've already submitted
-        if (submitted && previousSubmission) {
+        if (previousSubmission) {
             const confirmRetake = window.confirm(
                 "You have already submitted this quiz. Do you want to submit again? Your new score will replace the previous one."
             );
             if (!confirmRetake) {
                 return;
             }
-            // Reset submission state to allow new submission
-            setSubmitted(false);
-            setPreviousSubmission(null);
-        }
-
-        // Validate all questions are answered
-        if (Object.keys(answers).length !== quiz.length) {
-            setError("Please answer all questions before submitting.");
-            return;
         }
 
         setLoading(true);
@@ -768,7 +798,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                         >
                                             <input
                                                 type="radio"
-                                                name="quiz-option"
+                                                name={`quiz-option-${qIdx}`}
                                                 checked={answers[qIdx] === oIdx}
                                                 onChange={() => {
                                                     if (!loading) {
