@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { registerUser } from "../../services/auth.api";
 import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function Register() {
     const navigate = useNavigate();
@@ -8,10 +9,25 @@ export default function Register() {
     const [form, setForm] = useState({ name: "", email: "", password: "", adminKey: "" });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [showPassword, setShowPassword] = useState(false);
     const [showAdminKey, setShowAdminKey] = useState(false);
 
-    const handleChange = (e) =>
+    const isAdminKeyError = Boolean(error && /admin|secret key/i.test(error));
+
+    const handleChange = (e) => {
+        if (error) setError(null);
         setForm({ ...form, [e.target.name]: e.target.value });
+    };
+
+    const handleToggleAdminKey = () => {
+        setShowAdminKey((prev) => {
+            if (prev) {
+                setForm((current) => ({ ...current, adminKey: "" }));
+            }
+            return !prev;
+        });
+        if (isAdminKeyError) setError(null);
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -19,13 +35,13 @@ export default function Register() {
             setLoading(true);
             setError(null);
 
-            // Only send adminKey if it's provided
+            // Only send adminKey if the admin section is open and a key is provided
             const payload = {
                 name: form.name,
                 email: form.email,
                 password: form.password,
             };
-            if (form.adminKey.trim()) {
+            if (showAdminKey && form.adminKey.trim()) {
                 payload.adminKey = form.adminKey.trim();
             }
 
@@ -88,26 +104,36 @@ export default function Register() {
                             <label className="label">
                                 <span className="label-text font-semibold">Password</span>
                             </label>
-                            <input
-                                name="password"
-                                type="password"
-                                value={form.password}
-                                onChange={handleChange}
-                                placeholder="Create a password"
-                                className="input input-bordered w-full focus:input-primary"
-                                required
-                            />
+                            <div className="relative flex items-center">
+                                <input
+                                    name="password"
+                                    type={showPassword ? "text" : "password"}
+                                    value={form.password}
+                                    onChange={handleChange}
+                                    placeholder="Create a password"
+                                    className="input input-bordered w-full focus:input-primary pr-10"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute right-3 text-base-content/50 hover:text-base-content transition-colors cursor-pointer"
+                                >
+                                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                </button>
+                            </div>
                         </div>
 
                         {/* Admin Registration Key (Optional) */}
                         <div className="form-control">
                             <div className="flex items-center justify-between mb-2">
                                 <label className="label py-0">
-                                    <span className="label-text text-xs sm:text-sm">Admin Registration (Optional)</span>
+                                    <span className="label-text text-xs sm:text-sm">Register as Admin (Requires Secret Key)</span>
                                 </label>
                                 <button
                                     type="button"
-                                    onClick={() => setShowAdminKey(!showAdminKey)}
+                                    onClick={handleToggleAdminKey}
                                     className="btn btn-xs btn-ghost"
                                 >
                                     {showAdminKey ? "Hide" : "Show"}
@@ -119,14 +145,16 @@ export default function Register() {
                                     type="password"
                                     value={form.adminKey}
                                     onChange={handleChange}
-                                    placeholder="Enter admin registration key"
-                                    className="input input-bordered w-full input-sm"
+                                    placeholder="Enter admin secret key"
+                                    className={`input input-bordered w-full input-sm ${isAdminKeyError ? "input-error" : "focus:input-primary"}`}
                                 />
                             )}
                             {showAdminKey && (
-                                <label className="label py-0">
-                                    <span className="label-text-alt text-xs opacity-70">
-                                        Only required for admin account creation
+                                <label className="label py-0 mt-1">
+                                    <span className={`label-text-alt text-xs ${isAdminKeyError ? "text-error font-medium" : "opacity-70"}`}>
+                                        {isAdminKeyError
+                                            ? error
+                                            : "Leave blank to register as a student. A valid secret key is required for admin accounts."}
                                     </span>
                                 </label>
                             )}
@@ -149,7 +177,7 @@ export default function Register() {
 
                     <p className="text-sm mt-6 text-center text-base-content/70">
                         Already have an account?{" "}
-                        <Link className="link link-primary font-semibold" to="/login">
+                        <Link className="link link-primary font-semibold hover:underline" to="/login">
                             Login
                         </Link>
                     </p>

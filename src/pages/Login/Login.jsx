@@ -165,7 +165,8 @@ export default function Login() {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 text-base-content/50 hover:text-base-content"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute right-3 text-base-content/50 hover:text-base-content transition-colors cursor-pointer"
                                 >
                                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                 </button>

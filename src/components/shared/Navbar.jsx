@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
@@ -7,8 +7,10 @@ import { getMe } from "../../services/auth.api";
 
 export default function Navbar() {
     const navigate = useNavigate();
+    const location = useLocation();
     const token = getToken();
     const [me, setMe] = useState(null);
+    const isRegisterRoute = location.pathname === "/register" || location.pathname === "/signup";
 
     const navLinkClass = ({ isActive, to }) =>
         (isActive || window.location.pathname.startsWith("/"))
@@ -83,7 +85,9 @@ export default function Navbar() {
                     {!token && (
                         <div className="hidden md:flex gap-2">
                             <Link to="/login" className="btn btn-sm btn-ghost">Login</Link>
-                            <Link to="/register" className="btn btn-sm btn-primary">Enroll Now</Link>
+                            {!isRegisterRoute && (
+                                <Link to="/register" className="btn btn-sm btn-primary">Enroll Now</Link>
+                            )}
                         </div>
                     )}
 
@@ -164,9 +168,11 @@ export default function Navbar() {
                                     <li className="w-full">
                                         <Link to="/login" className="btn btn-ghost btn-sm w-full">Login</Link>
                                     </li>
-                                    <li className="w-full">
-                                        <Link to="/register" className="btn btn-primary btn-sm w-full">Enroll Now</Link>
-                                    </li>
+                                    {!isRegisterRoute && (
+                                        <li className="w-full">
+                                            <Link to="/register" className="btn btn-primary btn-sm w-full">Enroll Now</Link>
+                                        </li>
+                                    )}
                                 </>
                             ) : (
                                 <>
